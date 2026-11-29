@@ -227,7 +227,12 @@ export default function App() {
 
   // Firebase Auth listener
   useEffect(() => {
+    const authFallbackTimer = window.setTimeout(() => {
+      setAuthReady(true);
+    }, 1500);
+
     const unsub = onAuthStateChanged(auth, async (user) => {
+      window.clearTimeout(authFallbackTimer);
       setCurrentUser(user);
       if (user && user.emailVerified) {
         try {
@@ -247,7 +252,10 @@ export default function App() {
       }
       setAuthReady(true);
     });
-    return () => unsub();
+    return () => {
+      window.clearTimeout(authFallbackTimer);
+      unsub();
+    };
   }, []);
 
   // Firestore real-time listeners (strictly gated on authReady && verified user)
@@ -726,7 +734,7 @@ export default function App() {
             <div className="flex items-start sm:items-center gap-2.5 text-xs sm:text-sm text-blue-950 dark:text-blue-100">
               <Database className="w-4 h-4 text-blue-700 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
               <span>
-                বর্তমানে <strong>অফলাইন প্রিভিউ মোড</strong> চলছে। লাইভ <strong>Firebase</strong> ডাটাবেজে তথ্য সংরক্ষণ এবং Google Sheet থেকে ১৫ জনের তথ্য তুলতে এডমিন ইমেইল (<code className="font-mono font-bold">{SUPER_ADMIN_EMAIL}</code>) দিয়ে সাইন-ইন করুন।
+                বর্তমানে <strong>অফলাইন নমুনা মোড (৫ জন নমুনা সদস্য)</strong> দেখাচ্ছে। <strong>Firebase-এর সব লাইভ সদস্য (১৬+ জন)</strong> দেখতে যেকোনো Google অ্যাকাউন্ট দিয়ে সাইন-ইন করুন, আর এডমিন নিয়ন্ত্রণের জন্য <code className="font-mono font-bold">{SUPER_ADMIN_EMAIL}</code> দিয়ে লগইন করুন।
               </span>
             </div>
             <button
@@ -735,7 +743,7 @@ export default function App() {
               className="px-3.5 py-2 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
               <LogIn className="w-3.5 h-3.5" />
-              <span>Google দিয়ে সাইন-ইন করুন</span>
+              <span>এডমিন / Google লগইন</span>
             </button>
           </div>
         )}
