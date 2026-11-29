@@ -1,0 +1,151 @@
+<style>
+  #dmMcFab {
+    position: fixed; right: 18px; bottom: 20px; z-index: 3450;
+    width: 56px; height: 56px; border-radius: 50%; border: 2px solid rgba(255,255,255,.32);
+    background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; font-size: 21px;
+    cursor: grab; box-shadow: 0 12px 30px rgba(37,99,235,.5); display: none; place-items: center;
+    touch-action: none; user-select: none;
+  }
+  #dmMcFab:active { cursor: grabbing; transform: scale(1.06); }
+  #dmMcFab.on { display: grid; }
+</style>
+<button id="dmMcFab" type="button" title="বার্তা কেন্দ্র ও পোল (টেনে যেকোনো স্থানে সরান)"><i class="fas fa-comments"></i></button>
+<script>
+(function initDraggableFab() {
+  var fab = document.getElementById('dmMcFab');
+  if (!fab) return;
+  try {
+    var saved = JSON.parse(localStorage.getItem('DUMKI_FAB_POS') || 'null');
+    if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
+      var cl = Math.max(8, Math.min(window.innerWidth - 64, saved.left));
+      var ct = Math.max(8, Math.min(window.innerHeight - 64, saved.top));
+      fab.style.left = cl + 'px';
+      fab.style.top = ct + 'px';
+      fab.style.right = 'auto';
+      fab.style.bottom = 'auto';
+    }
+  } catch (e) {}
+
+  var dragging = false, moved = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+  fab.addEventListener('pointerdown', function (e) {
+    if (e.button && e.button !== 0) return;
+    dragging = true;
+    moved = false;
+    var r = fab.getBoundingClientRect();
+    startX = e.clientX;
+    startY = e.clientY;
+    origLeft = r.left;
+    origTop = r.top;
+    fab.setPointerCapture && fab.setPointerCapture(e.pointerId);
+  });
+
+  window.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    var dx = e.clientX - startX;
+    var dy = e.clientY - startY;
+    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+    if (!moved) return;
+    var nl = Math.max(8, Math.min(window.innerWidth - 64, origLeft + dx));
+    var nt = Math.max(8, Math.min(window.innerHeight - 64, origTop + dy));
+    fab.style.left = nl + 'px';
+    fab.style.top = nt + 'px';
+    fab.style.right = 'auto';
+    fab.style.bottom = 'auto';
+  });
+
+  window.addEventListener('pointerup', function (e) {
+    if (!dragging) return;
+    dragging = false;
+    fab.releasePointerCapture && fab.releasePointerCapture(e.pointerId);
+    if (moved) {
+      var r = fab.getBoundingClientRect();
+      try { localStorage.setItem('DUMKI_FAB_POS', JSON.stringify({ left: Math.round(r.left), top: Math.round(r.top) })); } catch (err) {}
+    } else {
+      window.openMessageCenter && window.openMessageCenter();
+    }
+  });
+})();
+
+window.openMessageCenter = function () {
+  if (!appState.token) return showToast('প্রথমে BP নম্বর দিয়ে লগইন করুন।', true);
+  var area = document.getElementById('admin-content-area');
+  area.innerHTML = '<div class="glass-panel"><h3><i class="fas fa-comments"></i> বার্তা কেন্দ্র</h3><p class="muted-copy">লোড হচ্ছে...</p></div>';
+  google.script.run.withSuccessHandler(function (res) {
+    if (!res || !res.success) return showToast('বার্তা কেন্দ্র লোড করা যায়নি।', true);
+    var msgsHtml = (res.messages || []).slice().reverse().map(function (m) {
+      return '<div style="padding:10px 12px;border-radius:10px;background:rgba(30,41,59,.14);border:1px solid rgba(148,163,184,.25);margin-bottom:8px;">' +
+        '<div style="display:flex;justify-content:space-between;font-size:12px;color:#3b82f6;margin-bottom:4px;">' +
+        '<span><b>' + escHtml(m.Sender_Name) + '</b> (' + escHtml(m.Sender_BP) + ' • ' + escHtml(m.Sender_Rank) + ')</span>' +
+        '<span class="muted-copy">' + escHtml(m.Created_At) + '</span></div>' +
+        '<div style="font-size:13.5px;">' + escHtml(m.Text) + '</div>' +
+        (m.Mention_BP ? '<div style="font-size:11px;color:#d97706;margin-top:4px;">উল্লেখ: ' + escHtml(m.Mention_BP) + '</div>' : '') +
+        '</div>';
+    }).join('') || '<p class="muted-copy">এখনো কোনো বার্তা নেই।</p>';
+
+    var pollsHtml = (res.polls || []).map(function (p) {
+      var opts = p.options.map(function (o, i) {
+        var c = p.counts[i] || 0;
+        var pct = p.totalVotes ? Math.round((c / p.totalVotes) * 100) : 0;
+        var voted = p.myOption === i;
+        return '<button class="btn-sm ' + (voted ? 'btn-success' : 'btn-ghost') + '" style="width:100%;justify-content:space-between;margin-bottom:6px;" ' +
+          (p.myOption !== -1 ? 'disabled' : 'onclick="castPollVote(\'' + p.pollId + '\',' + i + ')"') + '>' +
+          '<span>' + escHtml(o) + (voted ? ' ✓' : '') + '</span><span>' + toBn(c) + ' (' + toBn(pct) + '%)</span></button>';
+      }).join('');
+      return '<div style="padding:12px;border-radius:12px;background:rgba(15,23,42,.75);border:1px solid rgba(59,130,246,.3);margin-bottom:10px;">' +
+        '<div style="font-weight:700;color:#fbbf24;margin-bottom:8px;">📊 ' + escHtml(p.question) + '</div>' + opts + '</div>';
+    }).join('') || '<p style="color:#94a3b8;font-size:13px;">চলমান পোল নেই।</p>';
+
+    var createPollHtml = (appState.user && (appState.user.role === 'super_admin' || appState.user.role === 'admin'))
+      ? '<div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1);">' +
+        '<h4 style="font-size:13px;color:#93c5fd;margin-bottom:6px;">নতুন পোল তৈরি</h4>' +
+        '<input type="text" id="mcPollQ" placeholder="পোলের প্রশ্ন লিখুন" style="margin-bottom:6px;">' +
+        '<input type="text" id="mcPollOpts" placeholder="অপশনসমূহ কমা দিয়ে লিখুন (যেমন: হ্যাঁ, না)" style="margin-bottom:8px;">' +
+        '<button class="btn-sm btn-warn" onclick="submitNewPoll()">পোল প্রকাশ করুন</button></div>'
+      : '';
+
+    area.innerHTML = '<div class="glass-panel">' +
+      '<h3><i class="fas fa-comments"></i> বার্তা কেন্দ্র ও পোল</h3>' +
+      '<div class="form-grid" style="grid-template-columns:2fr 1fr;gap:16px;">' +
+      '<div>' +
+      '<div style="display:flex;gap:8px;margin-bottom:10px;">' +
+      '<select id="mcChannel" style="width:140px;"><option value="public">সবার জন্য</option><option value="admin">শুধু এডমিন</option></select>' +
+      '<input type="text" id="mcMention" placeholder="BP নম্বর উল্লেখ (ঐচ্ছিক)" style="width:170px;">' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;margin-bottom:14px;">' +
+      '<input type="text" id="mcText" placeholder="আপনার বার্তা লিখুন...">' +
+      '<button class="btn-sm btn-primary" onclick="sendCenterMsg()">পাঠান</button>' +
+      '</div>' +
+      '<div style="max-height:420px;overflow-y:auto;">' + msgsHtml + '</div>' +
+      '</div>' +
+      '<div><h4 style="color:#fbbf24;margin-bottom:10px;">পোল / ভোটিং</h4>' + pollsHtml + createPollHtml + '</div>' +
+      '</div></div>';
+  }).getMessageCenterData(appState.token);
+};
+
+window.sendCenterMsg = function () {
+  var txt = document.getElementById('mcText').value.trim();
+  if (!txt) return showToast('বার্তা লিখুন।', true);
+  google.script.run.withSuccessHandler(function (r) {
+    if (r.success) { showToast(r.message); openMessageCenter(); } else showToast(r.message, true);
+  }).postCenterMessage(appState.token, {
+    channel: document.getElementById('mcChannel').value,
+    mentionBp: document.getElementById('mcMention').value.trim(),
+    text: txt
+  });
+};
+
+window.castPollVote = function (pollId, idx) {
+  google.script.run.withSuccessHandler(function (r) {
+    if (r.success) { showToast(r.message); openMessageCenter(); } else showToast(r.message, true);
+  }).voteCenterPoll(appState.token, pollId, idx);
+};
+
+window.submitNewPoll = function () {
+  var q = document.getElementById('mcPollQ').value.trim();
+  var opts = document.getElementById('mcPollOpts').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+  google.script.run.withSuccessHandler(function (r) {
+    if (r.success) { showToast(r.message); openMessageCenter(); } else showToast(r.message, true);
+  }).createCenterPoll(appState.token, q, opts);
+};
+</script>

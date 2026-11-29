@@ -1,0 +1,8 @@
+{
+  "name": "Dumki Upzila Police Member Portal (DUPMP)",
+  "description": "পটুয়াখালী জেলা পুলিশ — দুমকি উপজেলা পুলিশ সদস্য তথ্য, স্থায়ী ইউনিয়নভিত্তিক পরিসংখ্যান ও PIMS ব্যবস্থাপনা সিস্টেম।",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

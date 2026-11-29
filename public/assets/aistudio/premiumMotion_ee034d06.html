@@ -1,0 +1,91 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@600;700&display=swap');
+  :root {
+    --pm-ease: cubic-bezier(.22, 1, .36, 1);
+    --pm-spring: cubic-bezier(.2, .9, .3, 1.15);
+    --pm-gold: #f5d38a;
+    --pm-gold2: #e9b44c;
+    --pm-line: rgba(255, 255, 255, .09);
+  }
+  html { background: #060a16; scroll-behavior: smooth; }
+  body { background: transparent !important; }
+  #pmAurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+    background: radial-gradient(1200px 700px at 50% -10%, #0e1c3d 0%, #070c1b 60%, #050813 100%); }
+  #pmAurora i { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; will-change: transform; }
+  #pmAurora i:nth-child(1) { width: 55vmax; height: 55vmax; left: -15vmax; top: -18vmax; background: radial-gradient(circle, rgba(59,130,246,.5), transparent 65%); animation: pmFloatA 26s ease-in-out infinite alternate; }
+  #pmAurora i:nth-child(2) { width: 48vmax; height: 48vmax; right: -14vmax; top: 10vh; background: radial-gradient(circle, rgba(245,184,66,.24), transparent 65%); animation: pmFloatB 32s ease-in-out infinite alternate; }
+  #pmAurora i:nth-child(3) { width: 50vmax; height: 50vmax; left: 20vw; bottom: -26vmax; background: radial-gradient(circle, rgba(16,185,129,.26), transparent 65%); animation: pmFloatC 38s ease-in-out infinite alternate; }
+  @keyframes pmFloatA { to { transform: translate3d(14vmax, 10vmax, 0) scale(1.15); } }
+  @keyframes pmFloatB { to { transform: translate3d(-12vmax, 14vmax, 0) scale(1.1); } }
+  @keyframes pmFloatC { to { transform: translate3d(10vmax, -12vmax, 0) scale(1.2); } }
+
+  #pmProgress { position: fixed; left: 0; top: 0; height: 3px; width: 100%; z-index: 3000; transform-origin: 0 50%; transform: scaleX(0);
+    background: linear-gradient(90deg, #3b82f6, var(--pm-gold), #10b981); pointer-events: none; }
+  .pm-shine {
+    font-family: 'Noto Serif Bengali', 'Hind Siliguri', serif;
+    background: linear-gradient(100deg, #fff 0%, var(--pm-gold) 30%, #fff 50%, var(--pm-gold2) 70%, #fff 100%);
+    background-size: 250% 100%; -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent; animation: pmShine 8s linear infinite;
+  }
+  @keyframes pmShine { to { background-position: -250% 0; } }
+  #pmGreet {
+    display: inline-flex; align-items: center; gap: 9px; margin: 0 auto 14px;
+    padding: 6px 16px; border-radius: 999px; font-size: 13px; color: #cfe0ff;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14);
+    backdrop-filter: blur(10px);
+  }
+  #pmGreet b { color: var(--pm-gold); }
+  .stat-card {
+    background: linear-gradient(150deg, rgba(255,255,255,.075), rgba(255,255,255,.02) 60%) !important;
+    backdrop-filter: blur(14px) saturate(130%);
+  }
+  .highlight-card { background: linear-gradient(135deg, #1b3a8f, #2f6bd8 55%, #3b82f6) !important; }
+  #pmTop {
+    position: fixed; left: 16px; bottom: 18px; z-index: 3400; width: 44px; height: 44px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.18); cursor: pointer; color: #fff; font-size: 18px;
+    display: grid; place-items: center; background: rgba(30,58,138,.88); opacity: 0; pointer-events: none;
+    transition: opacity .3s, transform .3s;
+  }
+  #pmTop.on { opacity: 1; pointer-events: auto; }
+  @media (prefers-reduced-motion: reduce) {
+    #pmAurora i, .pm-shine { animation: none !important; }
+  }
+</style>
+<script>
+(function () {
+  var BN = '০১২৩৪৫৬৭৮৯';
+  function bn(v) { return String(v).replace(/\d/g, function (d) { return BN[d]; }); }
+  function boot() {
+    var a = document.createElement('div'); a.id = 'pmAurora'; a.innerHTML = '<i></i><i></i><i></i>';
+    document.body.insertBefore(a, document.body.firstChild);
+    var pr = document.createElement('div'); pr.id = 'pmProgress'; document.body.appendChild(pr);
+    var h1 = document.querySelector('.hero-banner h1');
+    if (h1 && !h1.querySelector('.pm-shine')) {
+      var words = h1.textContent.trim().split(/\s+/);
+      if (words.length >= 2) h1.innerHTML = words[0] + ' <span class="pm-shine">' + words.slice(1).join(' ') + '</span>';
+    }
+    if (h1 && !document.getElementById('pmGreet')) {
+      var g = document.createElement('div'); g.id = 'pmGreet'; g.innerHTML = '<span></span>';
+      var w = document.createElement('div'); w.style.textAlign = 'center'; w.appendChild(g);
+      h1.parentNode.insertBefore(w, h1);
+      var DAYS = ['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'];
+      var MON = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+      function paint() {
+        var d = new Date(), h = d.getHours(), hh = h % 12 || 12, mm = ('0' + d.getMinutes()).slice(-2);
+        var hi = h < 5 ? 'শুভ রাত্রি' : h < 12 ? 'শুভ সকাল' : h < 15 ? 'শুভ দুপুর' : h < 18 ? 'শুভ বিকাল' : 'শুভ সন্ধ্যা';
+        g.querySelector('span').innerHTML = '<b>' + hi + '</b> • ' + DAYS[d.getDay()] + ', ' + bn(d.getDate()) + ' ' + MON[d.getMonth()] + ' ' + bn(d.getFullYear()) + ' • ' + bn(hh + ':' + mm);
+      }
+      paint(); setInterval(paint, 30000);
+    }
+    var topBtn = document.createElement('button'); topBtn.id = 'pmTop'; topBtn.type = 'button'; topBtn.innerHTML = '↑';
+    topBtn.onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    document.body.appendChild(topBtn);
+    window.addEventListener('scroll', function () {
+      var h = document.documentElement, max = h.scrollHeight - h.clientHeight, y = window.pageYOffset || 0;
+      pr.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, y / max) : 0) + ')';
+      topBtn.classList.toggle('on', y > 450);
+    }, { passive: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>

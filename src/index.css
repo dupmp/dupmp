@@ -1,0 +1,91 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html {
+    font-family: 'Noto Sans Bengali', 'Plus Jakarta Sans', system-ui, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-slate-100 text-slate-900 antialiased dark:bg-[#070d1b] dark:text-slate-100;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-notice-marquee {
+  display: inline-flex;
+  animation: marqueeScroll 34s linear infinite;
+}
+
+.animate-notice-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-notice-marquee {
+    animation: none;
+  }
+}
+
+@media print {
+  body > *:not(#dupmpPrintRoot) {
+    display: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #dupmpPrintRoot {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    font-family: 'Noto Sans Bengali', 'Plus Jakarta Sans', Arial, sans-serif;
+    color: #0f172a;
+  }
+  #dupmpPdfScrollWrap {
+    overflow: visible !important;
+    padding: 0 !important;
+    max-height: none !important;
+  }
+  .print-pims-page {
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 8mm !important;
+    width: 100% !important;
+    border-radius: 0 !important;
+    page-break-after: always;
+  }
+  .print-pims-page:last-child {
+    page-break-after: auto;
+  }
+}

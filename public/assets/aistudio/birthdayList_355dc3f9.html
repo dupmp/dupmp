@@ -1,0 +1,109 @@
+<script>
+var WHATSAPP_GROUP_DEFAULT = 'https://chat.whatsapp.com/IzEzkOW7gQD0JtsxDjq25L';
+
+function formatWaPhone(mob) {
+  var d = String(mob || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.length === 10 && d.charAt(0) === '1') d = '0' + d;
+  if (d.indexOf('8801') === 0 && d.length === 13) return d;
+  if (d.indexOf('01') === 0 && d.length === 11) return '88' + d;
+  return '88' + d.slice(-11);
+}
+
+function copyTextFallback(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(function () {});
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+}
+
+window.openBirthdayModal = function () {
+  if (!appState.token) return showToast('প্রথমে BP নম্বর দিয়ে লগইন করুন।', true);
+  var nowMonth = new Date().getMonth();
+  renderBirthdayMonth(nowMonth);
+};
+
+function renderBirthdayMonth(monthIdx) {
+  var MON = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+  var area = document.getElementById('admin-content-area');
+  area.innerHTML = '<div class="glass-panel"><h3 style="color:#fbbf24;"><i class="fas fa-cake-candles"></i> জন্মদিন তালিকা</h3><p class="muted-copy">লোড হচ্ছে...</p></div>';
+  setBusy('জন্মদিন তালিকা লোড হচ্ছে...', true);
+  google.script.run.withSuccessHandler(function (res) {
+    setBusy('', false);
+    if (!res || !res.success) return showToast('তথ্য লোড করা যায়নি।', true);
+    var groupUrl = res.groupUrl || WHATSAPP_GROUP_DEFAULT;
+    var opts = MON.map(function (m, i) {
+      return '<option value="' + i + '"' + (i === monthIdx ? ' selected' : '') + '>' + m + '</option>';
+    }).join('');
+
+    window.__lastBirthdayGreeting = (function () {
+      var list = res.today && res.today.length ? res.today : res.monthList || [];
+      if (!list.length) return '🎂 Dumki Upzila Police Member Protal (DUPMP) — সবার সুস্বাস্থ্য ও দীর্ঘায়ু কামনা করছি।';
+      var title = res.today && res.today.length
+        ? '🎂 *আজকের জন্মদিনের আন্তরিক শুভেচ্ছা!* (' + MON[new Date().getMonth()] + ')'
+        : '🎂 *' + MON[monthIdx] + ' মাসের জন্মদিনের শুভেচ্ছা!*';
+      var lines = list.map(function (b, idx) {
+        return toBn(idx + 1) + '. ' + b.nameBn + ' (' + b.rank + ' • ' + b.unit + ') — ' + toBn(b.day) + ' ' + MON[(b.month || (monthIdx + 1)) - 1];
+      });
+      return title + '\n\n' + lines.join('\n') + '\n\n— Dumki Upzila Police Member Protal (DUPMP)';
+    })();
+
+    var todayHtml = res.today.length
+      ? res.today.map(function (b) {
+          var mob = typeof formatBdMobile === 'function' ? formatBdMobile(b.mobile) : (b.mobile || '');
+          var waNum = formatWaPhone(mob);
+          var waText = encodeURIComponent('🎂 শুভ জন্মদিন ' + b.nameBn + ' (' + b.rank + ')! Dumki Upzila Police Member Protal (DUPMP)-এর পক্ষ থেকে আন্তরিক শুভেচ্ছা ও ভালোবাসা।');
+          return '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);border-radius:10px;margin-bottom:8px;">' +
+            '<div><b>🎂 ' + escHtml(b.nameBn) + '</b> <small style="color:#60a5fa;">(' + escHtml(b.rank) + ' • ' + escHtml(b.unit) + ')</small>' +
+            (mob ? '<div style="font-size:12px;color:#34d399;">📱 ' + escHtml(mob) + '</div>' : '') + '</div>' +
+            (waNum ? '<a class="btn-sm btn-success" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + escHtml(waNum) + '?text=' + waText + '"><i class="fab fa-whatsapp"></i> 💬 শুভেচ্ছা</a>' : '') +
+            '</div>';
+        }).join('')
+      : '<p class="muted-copy" style="font-size:13px;">আজ কারও জন্মদিন নেই।</p>';
+
+    var rowsHtml = res.monthList.length
+      ? res.monthList.map(function (b) {
+          var mob = typeof formatBdMobile === 'function' ? formatBdMobile(b.mobile) : (b.mobile || '');
+          var waNum = formatWaPhone(mob);
+          var waText = encodeURIComponent('🎂 শুভ জন্মদিন ' + b.nameBn + ' (' + b.rank + ')! Dumki Upzila Police Member Protal (DUPMP)-এর পক্ষ থেকে শুভেচ্ছা।');
+          return '<tr>' +
+            '<td>' + toBn(b.day) + ' ' + MON[monthIdx] + '</td>' +
+            '<td><b>' + escHtml(b.bpNumber) + '</b></td>' +
+            '<td>' + escHtml(b.nameBn) + '</td>' +
+            '<td>' + escHtml(b.rank) + '</td>' +
+            '<td>' + escHtml(b.unit) + '</td>' +
+            '<td>' + escHtml(mob || '-') + '</td>' +
+            '<td>' + (waNum ? '<a class="btn-sm btn-success" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + escHtml(waNum) + '?text=' + waText + '">💬 শুভেচ্ছা</a>' : '-') + '</td>' +
+            '</tr>';
+        }).join('')
+      : '<tr><td colspan="7" style="text-align:center;" class="muted-copy">এই মাসে কোনো জন্মদিন নেই।</td></tr>';
+
+    area.innerHTML = '<div class="glass-panel">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
+      '<h3><i class="fas fa-cake-candles"></i> জন্মদিন তালিকা ও শুভেচ্ছা</h3>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+      '<select style="width:160px;" onchange="renderBirthdayMonth(Number(this.value))">' + opts + '</select>' +
+      '<a class="btn-sm btn-success" target="_blank" rel="noopener noreferrer" href="' + escHtml(groupUrl) + '" onclick="copyBirthdayGroupGreeting()">👥 WhatsApp গ্রুপে শুভেচ্ছা</a>' +
+      '</div></div>' +
+      '<h4 style="color:#10b981;margin-bottom:8px;">আজকের জন্মদিন</h4>' + todayHtml +
+      '<h4 style="color:#3b82f6;margin:16px 0 8px;">' + MON[monthIdx] + ' মাসের তালিকা</h4>' +
+      '<div style="overflow-x:auto;"><table><thead><tr><th>তারিখ</th><th>BP নম্বর</th><th>নাম</th><th>পদবী</th><th>ইউনিট</th><th>মোবাইল নং</th><th>শুভেচ্ছা</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+      '</div>';
+  }).withFailureHandler(function () { setBusy('', false); }).getBirthdayCalendar(appState.token, monthIdx);
+}
+
+window.copyBirthdayGroupGreeting = function () {
+  if (window.__lastBirthdayGreeting) {
+    copyTextFallback(window.__lastBirthdayGreeting);
+    showToast('শুভেচ্ছা বার্তা কপি হয়েছে! WhatsApp গ্রুপে পেস্ট করে পাঠান।');
+  }
+};
+</script>

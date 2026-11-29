@@ -1,0 +1,28 @@
+<script>
+window.showWelcomePopupAfterLogin = function (token) {
+  google.script.run.withSuccessHandler(function (res) {
+    if (!res || !res.success) return;
+    var old = document.getElementById('dmWelcomeModal');
+    if (old) old.remove();
+    var w = document.createElement('div');
+    w.id = 'dmWelcomeModal';
+    w.className = 'modal-overlay';
+    w.style.display = 'flex';
+    var logoUrl = window.DUPMP_LOGO_URL || '';
+    w.innerHTML =
+      '<div class="modal-content" style="max-width:440px;padding:28px;text-align:center;border:1px solid rgba(251,191,36,.45);">' +
+      '<div style="display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:14px;">' +
+      (logoUrl ? '<img src="' + logoUrl + '" alt="DUPMP" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid #fbbf24;background:#fff;box-shadow:0 0 22px rgba(251,191,36,.35);">' : '') +
+      (res.photoDataUrl ? '<img src="' + res.photoDataUrl + '" alt="Member" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid #3b82f6;">' : '') +
+      '</div>' +
+      '<p style="font-size:11.5px;color:#3b82f6;margin-bottom:4px;font-weight:700;">Dumki Upzila Police Member Protal (DUPMP)</p>' +
+      '<h3 style="color:#d97706;margin-bottom:4px;">স্বাগতম, ' + escHtml(res.nameBn) + '</h3>' +
+      '<p style="font-size:13px;margin-bottom:6px;font-weight:600;">BP: ' + escHtml(res.bpNumber) + (res.rank ? ' • ' + escHtml(res.rank) : '') + '</p>' +
+      (res.unit ? '<p class="muted-copy" style="font-size:12.5px;margin-bottom:12px;">' + escHtml(res.unit) + '</p>' : '') +
+      (res.isBirthday ? '<div style="background:rgba(16,185,129,.15);border:1px solid #10b981;color:#10b981;padding:8px 12px;border-radius:10px;margin-bottom:12px;font-size:13px;">🎂 শুভ জন্মদিন! Dumki Upzila Police Member Protal (DUPMP)-এর পক্ষ থেকে শুভেচ্ছা।</div>' : '') +
+      '<button class="btn-login" style="width:100%;justify-content:center;" onclick="document.getElementById(\'dmWelcomeModal\').remove()">ড্যাশবোর্ডে প্রবেশ করুন</button>' +
+      '</div>';
+    document.body.appendChild(w);
+  }).getWelcomePopupData(token);
+};
+</script>

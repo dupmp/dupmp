@@ -1,0 +1,219 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and portal role mapping",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "member"] },
+        "linkedBp": { "type": "string", "pattern": "^([0-9]{10})?$", "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Delegated administrator record managed by bootstrapped super admin",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "PoliceMember": {
+      "title": "PoliceMember",
+      "description": "Full PIMS police member dossier including PII, 10-digit leading-zero BP number, 5 Dumki unions, bounded <=500KB photo, and native arrays for education/family/training/experience",
+      "type": "object",
+      "properties": {
+        "bpNumber": { "type": "string", "pattern": "^[0-9]{10}$", "minLength": 10, "maxLength": 10 },
+        "brushNo": { "type": "string", "maxLength": 64 },
+        "nameBn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "nameEn": { "type": "string", "maxLength": 160 },
+        "rank": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "designation": { "type": "string", "maxLength": 80 },
+        "mainUnit": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subUnit": { "type": "string", "maxLength": 120 },
+        "mobile": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "gender": { "type": "string", "enum": ["পুরুষ", "মহিলা"] },
+        "bloodGroup": { "type": "string", "maxLength": 10 },
+        "permUnion": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "permThana": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "permDistrict": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "permVillage": { "type": "string", "maxLength": 160 },
+        "presentDistrict": { "type": "string", "maxLength": 80 },
+        "presentThana": { "type": "string", "maxLength": 80 },
+        "presentUnion": { "type": "string", "maxLength": 80 },
+        "recruitmentDate": { "type": "string", "maxLength": 32 },
+        "unitJoinDate": { "type": "string", "maxLength": 32 },
+        "dob": { "type": "string", "maxLength": 32 },
+        "nid": { "type": "string", "maxLength": 40 },
+        "fatherName": { "type": "string", "maxLength": 160 },
+        "motherName": { "type": "string", "maxLength": 160 },
+        "accountStatus": { "type": "string", "enum": ["চাকুরীরত", "পিআরএল", "অবসরপ্রাপ্ত", "সাময়িক বরখাস্ত"] },
+        "photoDataUrl": { "type": "string", "maxLength": 720000 },
+        "education": { "type": "array" },
+        "family": { "type": "array" },
+        "training": { "type": "array" },
+        "experience": { "type": "array" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bpNumber",
+        "nameBn",
+        "rank",
+        "mainUnit",
+        "unit",
+        "mobile",
+        "gender",
+        "permUnion",
+        "permThana",
+        "permDistrict",
+        "accountStatus",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PoliceMemberPublic": {
+      "title": "PoliceMemberPublic",
+      "description": "Non-PII public organizational summary for dashboard union/rank/unit analytics",
+      "type": "object",
+      "properties": {
+        "bpNumber": { "type": "string", "pattern": "^[0-9]{10}$", "minLength": 10, "maxLength": 10 },
+        "brushNo": { "type": "string", "maxLength": 64 },
+        "nameBn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "nameEn": { "type": "string", "maxLength": 160 },
+        "rank": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "mainUnit": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subUnit": { "type": "string", "maxLength": 120 },
+        "gender": { "type": "string", "enum": ["পুরুষ", "মহিলা"] },
+        "bloodGroup": { "type": "string", "maxLength": 10 },
+        "permUnion": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "permThana": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "permDistrict": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "recruitmentDate": { "type": "string", "maxLength": 32 },
+        "unitJoinDate": { "type": "string", "maxLength": 32 },
+        "accountStatus": { "type": "string", "enum": ["চাকুরীরত", "পিআরএল", "অবসরপ্রাপ্ত", "সাময়িক বরখাস্ত"] },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bpNumber",
+        "nameBn",
+        "rank",
+        "mainUnit",
+        "unit",
+        "gender",
+        "permUnion",
+        "permThana",
+        "permDistrict",
+        "accountStatus",
+        "ownerUid",
+        "updatedAt"
+      ]
+    },
+    "PendingRegistration": {
+      "title": "PendingRegistration",
+      "description": "Member registration request awaiting admin review and bulk approval",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "requestedAt": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "member": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requestId", "requestedAt", "status", "ownerUid", "member", "createdAt", "updatedAt"]
+    },
+    "PendingChangeRequest": {
+      "title": "PendingChangeRequest",
+      "description": "Structured member profile change request storing native Maps for before/after diffs without raw JSON strings",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "bpNumber": { "type": "string", "pattern": "^[0-9]{10}$", "minLength": 10, "maxLength": 10 },
+        "memberName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "summaryTitle": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "requestedAt": { "type": "string", "maxLength": 80 },
+        "reason": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "before": { "type": "object" },
+        "after": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "requestId",
+        "bpNumber",
+        "memberName",
+        "summaryTitle",
+        "requestedAt",
+        "status",
+        "ownerUid",
+        "before",
+        "after",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NoticeItem": {
+      "title": "NoticeItem",
+      "description": "Portal notice board announcement",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "date": { "type": "string", "maxLength": 64 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "body", "date", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and role record keyed by Firebase Auth UID"
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Delegated administrator role grant documents"
+    },
+    "/members/{bpNumber}": {
+      "schema": { "$ref": "#/entities/PoliceMember" },
+      "description": "Authoritative PIMS member dossiers containing PII, keyed by 10-digit leading-zero BP string"
+    },
+    "/membersPublic/{bpNumber}": {
+      "schema": { "$ref": "#/entities/PoliceMemberPublic" },
+      "description": "Non-PII organizational unit and Dumki union summary for analytics"
+    },
+    "/pendingRegistrations/{requestId}": {
+      "schema": { "$ref": "#/entities/PendingRegistration" },
+      "description": "Pending new police member registration applications"
+    },
+    "/pendingChangeRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/PendingChangeRequest" },
+      "description": "Pending profile update requests with native Maps"
+    },
+    "/notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/NoticeItem" },
+      "description": "Official DUPMP notices"
+    }
+  }
+}

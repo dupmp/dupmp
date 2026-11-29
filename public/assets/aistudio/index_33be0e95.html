@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dumki Upzila Police Member Protal (DUPMP)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script>
+    window.DUPMP_LOGO_URL = "<?!= BRAND_LOGO_DATA_URL ?>";
+    window.APP_TITLE = "Dumki Upzila Police Member Protal (DUPMP)";
+    (function () {
+      var saved = localStorage.getItem('DUMKI_THEME') || 'dark';
+      document.documentElement.setAttribute('data-theme', saved);
+    })();
+  </script>
+  <?!= include('style'); ?>
+</head>
+<body>
+  <!-- গ্লোবাল লোডিং ও কাজ চলমান স্ক্রিন -->
+  <div id="busyScreen" aria-live="polite" role="status">
+    <div class="busy-card">
+      <div class="busy-logo-ring">
+        <img src="<?!= BRAND_LOGO_DATA_URL ?>" alt="DUPMP Logo">
+      </div>
+      <div class="busy-title">Dumki Upzila Police Member Protal (DUPMP)</div>
+      <div class="busy-msg" id="busyText">লোডিং হচ্ছে...</div>
+      <div class="busy-sub">অনুগ্রহ করে অপেক্ষা করুন — কাজ চলমান</div>
+    </div>
+  </div>
+
+  <nav class="top-nav">
+    <div class="brand-logo" onclick="goDashboard()">
+      <img class="brand-emblem" src="<?!= BRAND_LOGO_DATA_URL ?>" alt="DUPMP">
+      <div>
+        <span>Dumki Upzila Police Member Protal (DUPMP)</span>
+        <span class="brand-sub">পটুয়াখালী জেলা পুলিশ • দুমকি উপজেলা • ফোর্স ও সদস্য ব্যবস্থাপনা</span>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <button type="button" class="btn-theme" id="themeToggleBtn" onclick="toggleAppTheme()" title="ডার্ক / লাইট থিম পরিবর্তন">
+        <i class="fas fa-sun" id="themeToggleIcon"></i> <span id="themeToggleLabel">লাইট</span>
+      </button>
+      <button class="btn-signup-nav" id="signupNavBtn" onclick="openSignupModal()">
+        <i class="fas fa-user-plus"></i> <span>নিবন্ধন</span>
+      </button>
+      <button class="btn-tv" id="moreMenuBtn" onclick="toggleMoreMenu(event)" aria-haspopup="true" aria-expanded="false">
+        <i class="fas fa-ellipsis-vertical"></i> <span>অন্যান্য</span> <i class="fas fa-chevron-down bm-more-caret"></i>
+      </button>
+      <button class="btn-login" id="authNavBtn" onclick="handleAuthButton()">
+        <i class="fas fa-right-to-bracket"></i> <span>লগইন</span>
+      </button>
+    </div>
+  </nav>
+
+  <header class="hero-banner">
+    <h1>Dumki Upzila Police Member Protal (DUPMP)</h1>
+    <p>পটুয়াখালী জেলা পুলিশ • দুমকি উপজেলা পুলিশ সদস্য তথ্য, কর্মস্থল ও অনুমোদন ব্যবস্থাপনা</p>
+  </header>
+
+  <?!= include('newsTicker'); ?>
+
+  <main class="stats-container">
+    <!-- লগইন না করা থাকলে স্বাগতম ও সংক্ষিপ্ত পরিচিতি (সদস্য তালিকা লকড) -->
+    <div id="publicGatePanel" style="margin-bottom:18px;">
+      <div class="glass-panel" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;border:1px solid rgba(251,191,36,.3);">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <img src="<?!= BRAND_LOGO_DATA_URL ?>" alt="DUPMP" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:2px solid #fbbf24;background:#fff;flex-shrink:0;">
+          <div>
+            <h2 class="gate-title" style="font-size:1.12rem;margin-bottom:3px;">Dumki Upzila Police Member Protal (DUPMP)</h2>
+            <p class="gate-sub" style="font-size:13px;">নিচে দুমকি উপজেলার সার্বিক ফোর্স পরিসংখ্যান প্রদর্শিত হচ্ছে। সদস্যদের তালিকা, বিস্তারিত PIMS ও প্রোফাইল ব্যবস্থাপনার জন্য BP নম্বর দিয়ে লগইন করুন।</p>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn-login" onclick="openLoginModal()"><i class="fas fa-right-to-bracket"></i> BP লগইন</button>
+          <button class="btn-signup-nav" onclick="openSignupModal()"><i class="fas fa-user-plus"></i> নতুন সদস্য নিবন্ধন</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ড্যাশবোর্ড পরিসংখ্যান ও ছক (সবার জন্য দৃশ্যমান, তবে ক্লিক করলে বিস্তারিত দেখার জন্য লগইন বাধ্যতামূলক) -->
+    <div id="dashboardStatsSection">
+      <div class="grid-layout">
+        <div class="stat-card highlight-card" onclick="handleStatCardClick(function(){ openMemberDirectory(); })">
+          <i class="fas fa-users"></i>
+          <h3>মোট সক্রিয় পুলিশ সদস্য (Dumki Upzila Police Member Protal)</h3>
+          <div class="value" id="statTotalMembers">০</div>
+        </div>
+        <div class="stat-card" onclick="handleStatCardClick(function(){ openMemberDirectory({gender:'পুরুষ'}); })" style="border-left:4px solid #3b82f6;">
+          <i class="fas fa-person-military-pointing"></i>
+          <h3>পুরুষ সদস্য</h3>
+          <div class="value" id="statMale">০</div>
+        </div>
+        <div class="stat-card" onclick="handleStatCardClick(function(){ openMemberDirectory({gender:'মহিলা'}); })" style="border-left:4px solid #ec4899;">
+          <i class="fas fa-user-shield"></i>
+          <h3>নারী সদস্য</h3>
+          <div class="value" id="statFemale">০</div>
+        </div>
+        <div class="stat-card" onclick="handleStatCardClick(function(){ openMemberDirectory(); })" style="border-left:4px solid #10b981;">
+          <i class="fas fa-building-shield"></i>
+          <h3>মোট কর্মস্থল / ইউনিট</h3>
+          <div class="value" id="statUnitsCount">০</div>
+        </div>
+        <div class="stat-card" onclick="handleStatCardClick(function(){ openRetiredMembersManager(); })" style="border-left:4px solid #06b6d4;">
+          <i class="fas fa-medal"></i>
+          <h3>অবসরপ্রাপ্ত সদস্য</h3>
+          <div class="value" id="statRetiredCount">০</div>
+        </div>
+        <div class="stat-card" onclick="handleStatCardClick(function(){ openMemberDirectory(); })" style="border-left:4px solid #f97316;">
+          <i class="fas fa-hourglass-half"></i>
+          <h3>আসন্ন অবসর (১ বছর)</h3>
+          <div class="value" id="statUpcomingRetire">০</div>
+        </div>
+        <div class="stat-card" onclick="handleStatCardClick(function(){ if(hasPerm('APPROVE_REGISTRATIONS')||hasPerm('APPROVE_CHANGES')) openPendingApprovals(); })" style="border-left:4px solid #f59e0b;">
+          <i class="fas fa-user-clock"></i>
+          <h3>অপেক্ষমাণ নিবন্ধন</h3>
+          <div class="value" id="statPendingReg">০</div>
+        </div>
+        <div class="stat-card" onclick="handleStatCardClick(function(){ if(hasPerm('APPROVE_REGISTRATIONS')||hasPerm('APPROVE_CHANGES')) openPendingApprovals(); })" style="border-left:4px solid #8b5cf6;">
+          <i class="fas fa-file-pen"></i>
+          <h3>পরিবর্তন / ডিলিট আবেদন</h3>
+          <div class="value" id="statPendingChanges">০</div>
+        </div>
+        <div class="stat-card" onclick="handleStatCardClick(function(){ if(hasPerm('MANAGE_MEMBERS')) openTrashManager(); })" style="border-left:4px solid #ef4444;">
+          <i class="fas fa-trash-can-arrow-up"></i>
+          <h3>ট্র্যাশ (ডিলিটেড)</h3>
+          <div class="value" id="statTrashCount">০</div>
+        </div>
+      </div>
+
+      <div class="fh-grid">
+        <div class="fh-card">
+          <h3>
+            <span><i class="fas fa-chart-pie"></i> পদ অনুযায়ী জনবল (ডোনাট ও ছক)</span>
+            <button class="btn-sm btn-ghost" onclick="handleStatCardClick(function(){ openMemberDirectory(); })">সব সদস্য দেখুন</button>
+          </h3>
+          <div class="fh-donut-wrap">
+            <div class="fh-donut" id="fhRankDonut">
+              <div class="fh-donut-hole">
+                <strong id="fhDonutTotal">০</strong>
+                <span>মোট সদস্য</span>
+              </div>
+            </div>
+            <div class="fh-leg" id="fhRankLeg"></div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="fh-tbl">
+              <thead>
+                <tr><th>পদবী / র‌্যাংক</th><th>মোট</th><th>পুরুষ</th><th>নারী</th></tr>
+              </thead>
+              <tbody id="fhRankTbody"></tbody>
+              <tfoot id="fhRankTfoot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="fh-card">
+            <h3><span><i class="fas fa-building-shield"></i> কর্মস্থল / Unit অনুযায়ী জনবল</span></h3>
+            <div class="fh-bars" id="breakdownUnit"></div>
+          </div>
+          <div class="fh-card">
+            <h3><span><i class="fas fa-location-dot"></i> থানা / জেলাভিত্তিক পরিসংখ্যান</span></h3>
+            <div class="fh-bars" id="breakdownLocation"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ভিজিটরের জন্য লক করা সদস্য ফিল্টার ও তালিকা বার্তা (লগইন না করা থাকলে প্রদর্শিত হয়) -->
+    <div id="publicDirectoryLockCard" class="glass-panel lock-directory-card" style="margin-top:20px;text-align:center;padding:34px 20px;border:1px dashed rgba(251,191,36,0.45);">
+      <div style="width:64px;height:64px;border-radius:50%;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.45);display:grid;place-items:center;margin:0 auto 14px;font-size:26px;color:#fbbf24;">
+        <i class="fas fa-lock"></i>
+      </div>
+      <h3 style="justify-content:center;color:#fbbf24;margin-bottom:8px;">সদস্য ফিল্টার ও ডিরেক্টরি লগইন সুরক্ষিত</h3>
+      <p style="font-size:13.5px;max-width:560px;margin:0 auto 16px;" class="muted-copy">
+        নিরাপত্তা ও তথ্য সুরক্ষার স্বার্থে পুলিশ সদস্যদের ব্যক্তিগত ও চাকুরীরত ডিরেক্টরি শুধুমাত্র নিবন্ধিত সদস্যদের জন্য সংরক্ষিত। সদস্য তালিকা ও PIMS বিবরণী দেখতে BP নম্বর দিয়ে লগইন করুন।
+      </p>
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+        <button class="btn-login" onclick="openLoginModal()"><i class="fas fa-right-to-bracket"></i> BP নম্বর দিয়ে লগইন করুন</button>
+        <button class="btn-signup-nav" onclick="openSignupModal()"><i class="fas fa-user-plus"></i> নতুন সদস্য নিবন্ধন</button>
+      </div>
+    </div>
+
+    <!-- কুইক অ্যাকশন গ্রিড (শুধুমাত্র লগইনের পর দৃশ্যমান) -->
+    <div class="admin-section" id="adminPanel" style="display:none;">
+      <h2 style="text-align:center;color:#93c5fd;margin-bottom:20px;">
+        <i class="fas fa-grid-2"></i> কুইক অ্যাকশন ও ব্যবস্থাপনা — <span id="displayUserRoleLabel">সদস্য</span>
+      </h2>
+      <div class="action-buttons-grid" id="actionButtonsGrid"></div>
+    </div>
+
+    <div id="admin-content-area" style="margin-top:20px;"></div>
+  </main>
+
+  <!-- লগইন ও প্রথম সুপার এডমিন সেটআপ মডাল -->
+  <div class="modal-overlay" id="loginModal">
+    <div class="modal-content" style="max-width:420px;padding:26px;">
+      <div style="text-align:center;margin-bottom:18px;">
+        <img src="<?!= BRAND_LOGO_DATA_URL ?>" alt="DUPMP" style="width:68px;height:68px;border-radius:50%;object-fit:cover;border:2px solid #fbbf24;background:#fff;">
+        <h2 id="loginModalTitle" style="margin:8px 0 4px;">BP নম্বর দিয়ে লগইন</h2>
+        <p class="muted-copy" style="font-size:12px;">Dumki Upzila Police Member Protal (DUPMP)</p>
+      </div>
+      <div id="loginFormBox" style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label class="field-label">BP নম্বর</label>
+          <input type="text" id="loginBp" placeholder="যেমন: BP90123456">
+        </div>
+        <div>
+          <label class="field-label">পাসওয়ার্ড</label>
+          <input type="password" id="loginPass" placeholder="পাসওয়ার্ড লিখুন" onkeydown="if(event.key==='Enter') submitLogin()">
+        </div>
+        <button class="btn-login" id="btnLoginSubmit" style="width:100%;justify-content:center;" onclick="submitLogin(this)">লগইন করুন</button>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:4px;">
+          <button type="button" style="background:none;border:none;color:#3b82f6;cursor:pointer;font-weight:600;" onclick="toggleForgotPassword(true)">পাসওয়ার্ড ভুলে গেছেন?</button>
+          <button type="button" style="background:none;border:none;color:#10b981;cursor:pointer;font-weight:600;" onclick="closeLoginModal();openSignupModal()">নতুন নিবন্ধন করুন</button>
+        </div>
+      </div>
+
+      <div id="forgotPassBox" style="display:none;flex-direction:column;gap:10px;">
+        <p class="muted-copy" style="font-size:12.5px;">আপনার BP নম্বর ও মোবাইলের শেষ ৪টি সংখ্যা দিন। নিবন্ধিত ব্যক্তিগত ইমেইলে OTP যাবে।</p>
+        <input type="text" id="fpBp" placeholder="BP নম্বর">
+        <input type="text" id="fpMob4" placeholder="মোবাইল নম্বরের শেষ ৪ সংখ্যা">
+        <button class="btn-sm btn-primary" onclick="sendForgotOtp(this)">OTP পাঠান</button>
+        <input type="text" id="fpOtp" placeholder="৬ সংখ্যার OTP কোড">
+        <input type="password" id="fpNewPass" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)">
+        <button class="btn-sm btn-success" onclick="confirmForgotOtp(this)">পাসওয়ার্ড রিসেট করুন</button>
+        <button type="button" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:12px;" onclick="toggleForgotPassword(false)">লগইনে ফিরে যান</button>
+      </div>
+
+      <div id="firstSuperSetupBox" style="display:none;flex-direction:column;gap:10px;">
+        <p style="font-size:12.5px;color:#fbbf24;">প্রথমবার ব্যবহারের জন্য সিস্টেমের প্রথম সুপার এডমিন অ্যাকাউন্ট তৈরি করুন:</p>
+        <input type="text" id="initBp" placeholder="সুপার এডমিনের BP নম্বর">
+        <input type="text" id="initName" placeholder="পূর্ণ নাম (বাংলায়)">
+        <input type="text" id="initMob" placeholder="মোবাইল নম্বর">
+        <input type="password" id="initPass" placeholder="শক্তিশালী পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)">
+        <button class="btn-login" onclick="submitFirstSuperAdmin(this)">সুপার এডমিন তৈরি করুন</button>
+      </div>
+
+      <p id="loginMsg" style="text-align:center;color:#f87171;font-size:12.5px;margin-top:10px;min-height:18px;"></p>
+      <div style="text-align:center;margin-top:8px;">
+        <button type="button" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:12px;" onclick="closeLoginModal()">বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- নতুন সদস্য নিবন্ধন / অ্যাডমিন যোগদান ও এডিট মডাল (PIMS ফরম) -->
+  <div class="modal-overlay" id="signupModal">
+    <div class="modal-content" style="max-width:980px;">
+      <div class="modal-header">
+        <h3 id="memberEntryModalTitle" style="margin:0;"><i class="fas fa-user-plus"></i> পুলিশ সদস্য PIMS এন্ট্রি ফরম</h3>
+        <span style="cursor:pointer;font-size:24px;" onclick="closeSignupModal()">&times;</span>
+      </div>
+      <div class="scroll-area" id="signupFormBody"></div>
+    </div>
+  </div>
+
+  <!-- সদস্য বিস্তারিত মডাল (PIMS ব্যক্তিগত তথ্য বিবরণী) -->
+  <div class="modal-overlay" id="memberDetailModal">
+    <div class="modal-content" style="max-width:960px;">
+      <div class="modal-header">
+        <h3 style="margin:0;"><i class="fas fa-id-card"></i> ব্যক্তিগত তথ্য বিবরণী (PIMS)</h3>
+        <span style="cursor:pointer;font-size:24px;" onclick="document.getElementById('memberDetailModal').style.display='none'">&times;</span>
+      </div>
+      <div class="scroll-area" id="memberDetailBody"></div>
+    </div>
+  </div>
+
+  <div id="dmToastHost"></div>
+
+  <footer class="app-footer" style="text-align:center;padding:28px 16px;margin-top:40px;font-size:13px;">
+    <p style="color:#fbbf24;font-weight:700;">Dumki Upzila Police Member Protal (DUPMP)</p>
+    <p style="font-size:12px;margin-top:4px;">পটুয়াখালী জেলা পুলিশ • দুমকি উপজেলা • নিরাপদ ও অনুমোদিত প্রবেশাধিকার</p>
+  </footer>
+
+  <?!= include('moreMenu'); ?>
+  <?!= include('welcomePopup'); ?>
+  <?!= include('birthdayList'); ?>
+  <?!= include('messageCenter'); ?>
+  <?!= include('downloadManager'); ?>
+  <?!= include('premiumMotion'); ?>
+  <?!= include('adminPopup'); ?>
+  <?!= include('script'); ?>
+</body>
+</html>

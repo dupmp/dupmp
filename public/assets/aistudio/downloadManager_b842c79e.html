@@ -1,0 +1,137 @@
+<style>
+  #dmPrintBox { display: none; }
+  @media print {
+    body > *:not(#dmPrintBox) { display: none !important; }
+    html, body { background: #fff !important; color: #000 !important; margin: 0 !important; padding: 0 !important; }
+    #dmPrintBox {
+      display: block !important;
+      padding: 12px;
+      font-family: 'Hind Siliguri', Arial, sans-serif;
+      color: #111827;
+      background: #fff;
+      font-size: 10.5px;
+    }
+    #dmPrintBox h2 { font-size: 15px; text-align: center; margin: 0 0 3px; color: #0f172a; }
+    #dmPrintBox h3 { font-size: 11.5px; text-align: center; margin: 0 0 10px; color: #1e3a8a; font-weight: 700; }
+    #dmPrintBox table { width: 100%; border-collapse: collapse; font-size: 10px; }
+    #dmPrintBox th, #dmPrintBox td { border: 1px solid #64748b; padding: 3.5px 5px; text-align: left; color: #111827; }
+    #dmPrintBox th { background: #e2e8f0; font-weight: 700; }
+    #dmPrintBox .pims-cv-head-table { width: 100%; border-collapse: collapse; border-bottom: 2px solid #0f172a; margin-bottom: 8px; }
+    #dmPrintBox .pims-cv-head-table td { border: none !important; padding: 0 4px 6px; vertical-align: middle; }
+    #dmPrintBox .pims-kv-grid td { border: 1px solid #cbd5e1; padding: 3px 5px; font-size: 10px; color: #0f172a; }
+    #dmPrintBox .pims-kv-grid td.lbl { width: 19%; font-weight: 700; background: #f8fafc; color: #1e293b; }
+    #dmPrintBox .pims-kv-grid td.val { width: 31%; }
+    #dmPrintBox .pims-sec-hdr { background: #e2e8f0; color: #0f172a; font-weight: 700; padding: 3px 6px; margin: 7px 0 4px; border: 1px solid #94a3b8; text-align: center; font-size: 10.5px; }
+  }
+</style>
+<script>
+window.openDownloadManager = function () {
+  if (!appState.token) return showToast('প্রথমে লগইন করুন।', true);
+  var area = document.getElementById('admin-content-area');
+  var canSensitive = appState.user && (appState.user.role === 'super_admin' || (appState.user.permissions || []).indexOf('EXPORT_SENSITIVE_REPORTS') !== -1);
+  area.innerHTML = '<div class="glass-panel">' +
+    '<h3><i class="fas fa-file-export"></i> ডাউনলোড ম্যানেজার ও রিপোর্টস</h3>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center;">' +
+    '<select id="dmReportType" style="max-width:340px;" onchange="previewDmReport()">' +
+    '<option value="directory">সাধারণ পুলিশ সদস্য ডিরেক্টরি (অনুমোদিত)</option>' +
+    '<option value="retired_members">অবসরপ্রাপ্ত পুলিশ সদস্য তালিকা</option>' +
+    '<option value="rank_gender_summary">পদবী ও লিঙ্গভিত্তিক জনবল পরিসংখ্যান</option>' +
+    '<option value="unit_summary">ইউনিটভিত্তিক সদস্য পরিসংখ্যান</option>' +
+    '<option value="blood_group">রক্তের গ্রুপ ভিত্তিক জরুরি তালিকা</option>' +
+    (canSensitive ? '<option value="full_sensitive_admin">পূর্ণাঙ্গ গোপনীয় রিপোর্ট (NID/DOB সহ)</option>' : '') +
+    '</select>' +
+    '<button class="btn-sm btn-primary" onclick="previewDmReport()"><i class="fas fa-eye"></i> প্রিভিউ দেখুন</button>' +
+    '<button class="btn-sm btn-success" onclick="exportDmCsv()"><i class="fas fa-file-excel"></i> Excel (CSV) ডাউনলোড</button>' +
+    '<button class="btn-sm btn-warn" onclick="printDmTable()"><i class="fas fa-print"></i> প্রিন্ট / Save as PDF</button>' +
+    '</div>' +
+    '<div id="dmReportPreview" style="overflow-x:auto;"><p style="color:#94a3b8;">রিপোর্ট লোড হচ্ছে...</p></div>' +
+    '</div>';
+  previewDmReport();
+};
+
+window.__lastReportData = null;
+
+window.previewDmReport = function (cb) {
+  var sel = document.getElementById('dmReportType');
+  var type = sel ? sel.value : 'directory';
+  var box = document.getElementById('dmReportPreview');
+  if (box) box.innerHTML = '<p style="color:#94a3b8;">রিপোর্ট তৈরি হচ্ছে...</p>';
+  if (window.setBusy) setBusy('রিপোর্ট তৈরি হচ্ছে...', true);
+  google.script.run.withSuccessHandler(function (res) {
+    if (window.setBusy) setBusy('', false);
+    if (!res || !res.success) return showToast('রিপোর্ট লোড করা যায়নি।', true);
+    window.__lastReportData = res;
+    if (box) {
+      var ths = res.headers.map(function (h) { return '<th>' + escHtml(h) + '</th>'; }).join('');
+      var trs = res.rows.map(function (r) {
+        return '<tr>' + r.map(function (c) { return '<td>' + escHtml(c) + '</td>'; }).join('') + '</tr>';
+      }).join('') || '<tr><td colspan="' + res.headers.length + '" style="text-align:center;">কোনো তথ্য নেই</td></tr>';
+      box.innerHTML = '<h4 style="color:#fbbf24;margin-bottom:8px;">' + escHtml(res.title) + ' (' + toBn(res.rows.length) + 'টি সারি)</h4>' +
+        '<table><thead><tr>' + ths + '</tr></thead><tbody>' + trs + '</tbody></table>';
+    }
+    if (typeof cb === 'function') cb(res);
+  }).withFailureHandler(function (err) {
+    if (window.setBusy) setBusy('', false);
+    if (box) box.innerHTML = '<p style="color:#f87171;">' + escHtml((err && err.message) || 'রিপোর্ট লোড ত্রুটি') + '</p>';
+  }).getDownloadReportData(appState.token, type, {});
+};
+
+window.exportRowsToCsv = function (title, headers, rows, filePrefix) {
+  var csvRows = [headers].concat(rows).map(function (row) {
+    return row.map(function (cell) { return '"' + String(cell == null ? '' : cell).replace(/"/g, '""') + '"'; }).join(',');
+  });
+  var blob = new Blob(['\ufeff' + csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = (filePrefix || 'Dumki_Police_Report_') + Date.now() + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 300);
+  showToast((title || 'রিপোর্ট') + ' Excel (CSV) ডাউনলোড শুরু হয়েছে।');
+};
+
+window.exportDmCsv = function () {
+  var runExport = function (d) {
+    window.exportRowsToCsv(d.title, d.headers, d.rows, 'Dumki_Police_Report_');
+  };
+  if (window.__lastReportData && document.getElementById('dmReportType')) {
+    previewDmReport(runExport);
+  } else if (window.__lastReportData) {
+    runExport(window.__lastReportData);
+  } else {
+    previewDmReport(runExport);
+  }
+};
+
+window.printHtmlInPage = function (htmlContent) {
+  var host = document.getElementById('dmPrintBox');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'dmPrintBox';
+    document.body.appendChild(host);
+  }
+  host.innerHTML = htmlContent;
+  window.print();
+};
+
+window.printDmTable = function () {
+  var runPrint = function (d) {
+    var ths = d.headers.map(function (h) { return '<th>' + escHtml(h) + '</th>'; }).join('');
+    var trs = d.rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + escHtml(c) + '</td>'; }).join('') + '</tr>'; }).join('');
+    var logoImg = window.DUPMP_LOGO_URL ? '<img src="' + window.DUPMP_LOGO_URL + '" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:1px solid #1e3a8a;">' : '';
+    var html = '<table class="pims-cv-head-table"><tr>' +
+      '<td style="width:52px;">' + logoImg + '</td>' +
+      '<td style="text-align:center;"><h2>Dumki Upzila Police Member Protal (DUPMP)</h2>' +
+      '<h3>' + escHtml(d.title) + ' (মোট: ' + toBn(d.rows.length) + 'টি সারি)</h3></td>' +
+      '<td style="width:52px;"></td></tr></table>' +
+      '<table><thead><tr>' + ths + '</tr></thead><tbody>' + trs + '</tbody></table>' +
+      '<p style="margin-top:8px;font-size:9.5px;color:#475569;text-align:right;">প্রিন্ট সময়: ' + escHtml(new Date().toLocaleString('bn-BD')) + '</p>';
+    window.printHtmlInPage(html);
+  };
+  previewDmReport(runPrint);
+};
+</script>
