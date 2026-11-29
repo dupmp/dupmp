@@ -10,6 +10,7 @@ import { PendingApprovalsPanel } from './components/PendingApprovalsPanel';
 import { PrintDossierPortal, type PrintJob } from './components/PrintDossierPortal';
 import { CloudflareGuidePanel } from './components/CloudflareGuidePanel';
 import { SheetCsvImportModal } from './components/SheetCsvImportModal';
+import { LoginModal } from './components/LoginModal';
 import {
   INITIAL_MEMBERS,
   INITIAL_PENDING_CHANGES,
@@ -29,10 +30,10 @@ import {
   bulkImportMembersAtomic,
   deleteMemberAtomic,
   ensureUserProfile,
+  isActiveMemberUser,
   onAuthStateChanged,
   rejectChangeRequestAtomic,
   rejectPendingRegistrationsAtomic,
-  signInWithGooglePopup,
   signOutFirebase,
   submitPendingRegistrationDoc,
   subscribeAdminMembers,
@@ -163,6 +164,7 @@ export default function App() {
   const [detailMember, setDetailMember] = useState<PoliceMember | null>(null);
   const [deleteTargetBp, setDeleteTargetBp] = useState<string | null>(null);
   const [csvImportOpen, setCsvImportOpen] = useState(false);
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [printJob, setPrintJob] = useState<PrintJob | null>(null);
   const [toastMessage, setToastMessage] = useState<string>('');
 
@@ -170,7 +172,7 @@ export default function App() {
     throw fatalError;
   }
 
-  const isSignedIn = Boolean(currentUser && currentUser.emailVerified);
+  const isSignedIn = isActiveMemberUser(currentUser);
   const isAdmin = isSignedIn && (userRole === 'super_admin' || userRole === 'admin');
   // In signed-out preview mode, allow exploring UI locally; once signed in, use strict RBAC
   const canEditRecords = isSignedIn ? isAdmin : true;
@@ -234,7 +236,7 @@ export default function App() {
     const unsub = onAuthStateChanged(auth, async (user) => {
       window.clearTimeout(authFallbackTimer);
       setCurrentUser(user);
-      if (user && user.emailVerified) {
+      if (isActiveMemberUser(user) && user) {
         try {
           const role = await ensureUserProfile(user);
           setUserRole(role);
@@ -258,9 +260,9 @@ export default function App() {
     };
   }, []);
 
-  // Firestore real-time listeners (strictly gated on authReady && verified user)
+  // Firestore real-time listeners (strictly gated on authReady && verified/BP user)
   useEffect(() => {
-    if (!authReady || !currentUser || !currentUser.emailVerified) return;
+    if (!authReady || !currentUser || !isActiveMemberUser(currentUser)) return;
 
     const unsubs: Array<() => void> = [];
     const uid = currentUser.uid;
@@ -325,14 +327,8 @@ export default function App() {
     }, 4200);
   };
 
-  const handleSignIn = async () => {
-    try {
-      const user = await signInWithGooglePopup();
-      showToast(`স্বাগতম, ${user.displayName || user.email} — Firebase ডাটাবেজ সংযুক্ত হয়েছে।`);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Google সাইন-ইন সম্পন্ন হয়নি।';
-      showToast(msg);
-    }
+  const handleOpenLogin = () => {
+    setLoginModalOpen(true);
   };
 
   const handleSignOut = async () => {
@@ -709,7 +705,7 @@ export default function App() {
         pendingCount={pendingList.length + pendingChanges.length}
         userEmail={isSignedIn ? (currentUser?.email || null) : null}
         isAdmin={isAdmin}
-        onSignIn={handleSignIn}
+        onSignIn={handleOpenLogin}
         onSignOut={handleSignOut}
       />
 
@@ -734,16 +730,16 @@ export default function App() {
             <div className="flex items-start sm:items-center gap-2.5 text-xs sm:text-sm text-blue-950 dark:text-blue-100">
               <Database className="w-4 h-4 text-blue-700 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
               <span>
-                বর্তমানে <strong>অফলাইন নমুনা মোড (৫ জন নমুনা সদস্য)</strong> দেখাচ্ছে। <strong>Firebase-এর সব লাইভ সদস্য (১৬+ জন)</strong> দেখতে যেকোনো Google অ্যাকাউন্ট দিয়ে সাইন-ইন করুন, আর এডমিন নিয়ন্ত্রণের জন্য <code className="font-mono font-bold">{SUPER_ADMIN_EMAIL}</code> দিয়ে লগইন করুন।
+                বর্তমানে <strong>অফলাইন নমুনা মোড (৫ জন নমুনা সদস্য)</strong> দেখাচ্ছে। <strong>Firebase-এর সব লাইভ সদস্য (১৬+ জন)</strong> দেখতে আপনার <strong>বিপি নম্বর ও পাসওয়ার্ড</strong> দিয়ে লগইন করুন, আর এডমিন নিয়ন্ত্রণের জন্য <code className="font-mono font-bold">{SUPER_ADMIN_EMAIL}</code> দিয়ে প্রবেশ করুন।
               </span>
             </div>
             <button
               type="button"
-              onClick={handleSignIn}
+              onClick={handleOpenLogin}
               className="px-3.5 py-2 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
               <LogIn className="w-3.5 h-3.5" />
-              <span>এডমিন / Google লগইন</span>
+              <span>বিপি / এডমিন লগইন</span>
             </button>
           </div>
         )}
@@ -899,6 +895,13 @@ export default function App() {
       )}
 
       <PrintDossierPortal printJob={printJob} onClose={() => setPrintJob(null)} />
+
+      {loginModalOpen && (
+        <LoginModal
+          onClose={() => setLoginModalOpen(false)}
+          onSuccessToast={showToast}
+        />
+      )}
     </div>
   );
 }

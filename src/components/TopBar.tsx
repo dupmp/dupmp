@@ -125,11 +125,17 @@ export function TopBar({
             <button
               type="button"
               onClick={onSignOut}
-              title={`${userEmail} (${isAdmin ? 'এডমিন' : 'সদস্য'}) — লগআউট করতে ক্লিক করুন`}
+              title={`${userEmail.replace(/^bp(\d{10})@dupmp\.local$/i, 'BP $1')} (${isAdmin ? 'এডমিন' : 'সদস্য'}) — লগআউট করতে ক্লিক করুন`}
               className="px-2.5 sm:px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
             >
               <LogOut className="w-3.5 h-3.5 shrink-0" />
-              <span>{isAdmin ? 'এডমিন লগআউট' : 'লগআউট'}</span>
+              <span>
+                {isAdmin
+                  ? 'এডমিন লগআউট'
+                  : /^bp(\d{10})@dupmp\.local$/i.test(userEmail)
+                    ? `বিপি ${userEmail.slice(2, 12)} (লগআউট)`
+                    : 'সদস্য লগআউট'}
+              </span>
             </button>
           ) : (
             <button
@@ -138,7 +144,7 @@ export function TopBar({
               className="px-2.5 sm:px-3 py-2 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-sm shrink-0"
             >
               <LogIn className="w-3.5 h-3.5 shrink-0" />
-              <span>এডমিন লগইন</span>
+              <span>লগইন</span>
             </button>
           )}
         </div>

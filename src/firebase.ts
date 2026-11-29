@@ -3,6 +3,9 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  updateProfile,
   signOut,
   onAuthStateChanged,
   type User
@@ -114,6 +117,22 @@ export async function testConnection(): Promise<boolean> {
 
 void testConnection();
 
+export function bpToAuthEmail(bpNumber: string): string {
+  const digits = toEnglishDigits(bpNumber).replace(/\D/g, '').padStart(10, '0').slice(0, 10);
+  return `bp${digits}@dupmp.local`;
+}
+
+export function authEmailToBp(email: string | null | undefined): string {
+  if (!email) return '';
+  const match = /^bp(\d{10})@dupmp\.local$/i.exec(email.trim());
+  return match ? match[1] : '';
+}
+
+export function isActiveMemberUser(user: User | null): boolean {
+  if (!user) return false;
+  return Boolean(user.emailVerified || authEmailToBp(user.email));
+}
+
 export function isSuperAdminUser(user: User | null): boolean {
   if (!user || !user.emailVerified) return false;
   return (user.email || '').toLowerCase() === SUPER_ADMIN_EMAIL;
@@ -121,6 +140,42 @@ export function isSuperAdminUser(user: User | null): boolean {
 
 export async function signInWithGooglePopup(): Promise<User> {
   const cred = await signInWithPopup(auth, googleProvider);
+  return cred.user;
+}
+
+export async function signInWithBpPassword(bpInput: string, password: string): Promise<User> {
+  const check = validateTenDigitBp(bpInput);
+  if (!check.valid) {
+    throw new Error(check.error || 'সঠিক ১০ ডিজিটের বিপি নম্বর দিন।');
+  }
+  const email = bpToAuthEmail(check.sanitized);
+  const cred = await signInWithEmailAndPassword(auth, email, password);
+  return cred.user;
+}
+
+export async function registerWithBpPassword(
+  bpInput: string,
+  nameBn: string,
+  password: string
+): Promise<User> {
+  const check = validateTenDigitBp(bpInput);
+  if (!check.valid) {
+    throw new Error(check.error || 'সঠিক ১০ ডিজিটের বিপি নম্বর দিন।');
+  }
+  const cleanName = String(nameBn || '').trim();
+  if (!cleanName) {
+    throw new Error('আপনার বাংলা নাম লিখুন।');
+  }
+  if (!password || password.length < 6) {
+    throw new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+  }
+  const email = bpToAuthEmail(check.sanitized);
+  const cred = await createUserWithEmailAndPassword(auth, email, password);
+  try {
+    await updateProfile(cred.user, { displayName: cleanName.slice(0, 120) });
+  } catch {
+    // Non-critical display name update
+  }
   return cred.user;
 }
 
@@ -238,6 +293,7 @@ export function buildPublicMemberPayload(
 export async function ensureUserProfile(user: User): Promise<'super_admin' | 'admin' | 'member'> {
   const userRef = doc(db, 'users', user.uid);
   const superAdmin = isSuperAdminUser(user);
+  const bpFromEmail = authEmailToBp(user.email);
   let role: 'super_admin' | 'admin' | 'member' = superAdmin ? 'super_admin' : 'member';
 
   if (!superAdmin) {
@@ -255,9 +311,9 @@ export async function ensureUserProfile(user: User): Promise<'super_admin' | 'ad
       await setDoc(userRef, {
         uid: user.uid,
         email: clip(user.email || '', 160),
-        displayName: clip(user.displayName || user.email || 'Member', 120),
+        displayName: clip(user.displayName || (bpFromEmail ? `BP ${bpFromEmail}` : user.email) || 'Member', 120),
         role,
-        linkedBp: '',
+        linkedBp: bpFromEmail,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
@@ -268,7 +324,7 @@ export async function ensureUserProfile(user: User): Promise<'super_admin' | 'ad
         email: clip(user.email || existingData.email || '', 160),
         displayName: clip(existingData.displayName || user.displayName || user.email || 'Member', 120),
         role: 'super_admin',
-        linkedBp: typeof existingData.linkedBp === 'string' ? existingData.linkedBp : '',
+        linkedBp: typeof existingData.linkedBp === 'string' ? existingData.linkedBp : bpFromEmail,
         createdAt: existingData.createdAt || serverTimestamp(),
         updatedAt: serverTimestamp()
       });
@@ -303,8 +359,12 @@ export function subscribePublicMembers(
   onData: (members: PoliceMember[]) => void,
   onError: (err: Error) => void
 ): Unsubscribe {
-  return onSnapshot(
+  const q = query(
     collection(db, 'membersPublic'),
+    where('accountStatus', 'in', ['চাকুরীরত', 'পিআরএল', 'অবসরপ্রাপ্ত', 'সাময়িক বরখাস্ত'])
+  );
+  return onSnapshot(
+    q,
     (snap) => {
       const list = snap.docs.map((d) => {
         const data = d.data();

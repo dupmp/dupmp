@@ -24,12 +24,19 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isActiveMemberAuth() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        (request.auth.token.email is string && request.auth.token.email.matches('^bp[0-9]{10}@dupmp\\.local$'))
+      );
+    }
+
     function isBootstrappedSuperAdmin() {
       return isVerified() && request.auth.token.email.lower() == 'police.dumki@gmail.com';
     }
 
     function isDelegatedAdmin() {
-      return isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return isActiveMemberAuth() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
     function isAdmin() {
@@ -235,9 +242,9 @@ service cloud.firestore {
     // 4. Collection Rules
 
     match /users/{userId} {
-      allow get: if isVerified() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
-      allow list: if isBootstrappedSuperAdmin() || (isVerified() && existing().uid == request.auth.uid);
-      allow create: if isVerified() &&
+      allow get: if isActiveMemberAuth() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isBootstrappedSuperAdmin() || (isActiveMemberAuth() && existing().uid == request.auth.uid);
+      allow create: if isActiveMemberAuth() &&
         isValidId(userId) &&
         request.auth.uid == userId &&
         isValidUserProfile(incoming()) &&
@@ -245,7 +252,7 @@ service cloud.firestore {
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
         (incoming().role == 'member' || isBootstrappedSuperAdmin());
-      allow update: if isVerified() &&
+      allow update: if isActiveMemberAuth() &&
         isValidId(userId) &&
         isValidUserProfile(incoming()) &&
         incoming().uid == existing().uid &&
@@ -259,8 +266,8 @@ service cloud.firestore {
     }
 
     match /admins/{adminUid} {
-      allow get: if isVerified() && isValidId(adminUid) && (request.auth.uid == adminUid || isBootstrappedSuperAdmin());
-      allow list: if isBootstrappedSuperAdmin() || (isVerified() && existing().uid == request.auth.uid);
+      allow get: if isActiveMemberAuth() && isValidId(adminUid) && (request.auth.uid == adminUid || isBootstrappedSuperAdmin());
+      allow list: if isBootstrappedSuperAdmin() || (isActiveMemberAuth() && existing().uid == request.auth.uid);
       allow create: if isBootstrappedSuperAdmin() &&
         isValidId(adminUid) &&
         isValidAdminRole(incoming()) &&
@@ -272,8 +279,8 @@ service cloud.firestore {
     }
 
     match /members/{bpNumber} {
-      allow get: if isVerified() && isValidBpId(bpNumber) && (isAdmin() || existing().ownerUid == request.auth.uid);
-      allow list: if isBootstrappedSuperAdmin() || (isVerified() && existing().ownerUid == request.auth.uid);
+      allow get: if isActiveMemberAuth() && isValidBpId(bpNumber) && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow list: if isBootstrappedSuperAdmin() || (isActiveMemberAuth() && existing().ownerUid == request.auth.uid);
       allow create: if isAdmin() &&
         isValidBpId(bpNumber) &&
         isValidMemberDoc(incoming(), bpNumber) &&
@@ -300,8 +307,8 @@ service cloud.firestore {
     }
 
     match /membersPublic/{bpNumber} {
-      allow get: if isVerified() && isValidBpId(bpNumber);
-      allow list: if isVerified() && existing().accountStatus is string;
+      allow get: if isActiveMemberAuth() && isValidBpId(bpNumber);
+      allow list: if isActiveMemberAuth() && existing().accountStatus in ['চাকুরীরত', 'পিআরএল', 'অবসরপ্রাপ্ত', 'সাময়িক বরখাস্ত'];
       allow create: if isAdmin() &&
         isValidBpId(bpNumber) &&
         isValidMemberPublic(incoming(), bpNumber) &&
@@ -324,16 +331,16 @@ service cloud.firestore {
     }
 
     match /pendingRegistrations/{requestId} {
-      allow get: if isVerified() && isValidId(requestId) && (isAdmin() || existing().ownerUid == request.auth.uid);
-      allow list: if isBootstrappedSuperAdmin() || (isVerified() && existing().ownerUid == request.auth.uid);
-      allow create: if isVerified() &&
+      allow get: if isActiveMemberAuth() && isValidId(requestId) && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow list: if isBootstrappedSuperAdmin() || (isActiveMemberAuth() && existing().ownerUid == request.auth.uid);
+      allow create: if isActiveMemberAuth() &&
         isValidId(requestId) &&
         isValidPendingRegistration(incoming(), requestId) &&
         incoming().ownerUid == request.auth.uid &&
         incoming().status == 'pending' &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
-      allow update: if isVerified() &&
+      allow update: if isActiveMemberAuth() &&
         isValidId(requestId) &&
         isValidPendingRegistration(incoming(), requestId) &&
         incoming().requestId == existing().requestId &&
@@ -347,9 +354,9 @@ service cloud.firestore {
     }
 
     match /pendingChangeRequests/{requestId} {
-      allow get: if isVerified() && isValidId(requestId) && (isAdmin() || existing().ownerUid == request.auth.uid);
-      allow list: if isBootstrappedSuperAdmin() || (isVerified() && existing().ownerUid == request.auth.uid);
-      allow create: if isVerified() &&
+      allow get: if isActiveMemberAuth() && isValidId(requestId) && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow list: if isBootstrappedSuperAdmin() || (isActiveMemberAuth() && existing().ownerUid == request.auth.uid);
+      allow create: if isActiveMemberAuth() &&
         isValidId(requestId) &&
         isValidPendingChangeRequest(incoming(), requestId) &&
         incoming().ownerUid == request.auth.uid &&
@@ -371,8 +378,8 @@ service cloud.firestore {
     }
 
     match /notices/{noticeId} {
-      allow get: if isVerified() && isValidId(noticeId) && (existing().active == true || isAdmin());
-      allow list: if isBootstrappedSuperAdmin() || (isVerified() && existing().active == true);
+      allow get: if isActiveMemberAuth() && isValidId(noticeId) && (existing().active == true || isAdmin());
+      allow list: if isBootstrappedSuperAdmin() || (isActiveMemberAuth() && existing().active == true);
       allow create: if isAdmin() &&
         isValidId(noticeId) &&
         isValidNotice(incoming(), noticeId) &&
